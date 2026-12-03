@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>MathSolver – Freier Körper-Baukasten &amp; Lösungswege</title>
+
+    <!-- PWA / Vollbild-App -->
+    <meta name="application-name" content="MathSolver">
+    <meta name="apple-mobile-web-app-title" content="MathSolver">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#070b14">
+
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230f172a'/%3E%3Cpolygon points='130,370 130,140 380,370' fill='none' stroke='%2338bdf8' stroke-width='26' stroke-linejoin='round'/%3E%3Cpath d='M130 320h50v50' fill='none' stroke='%23fbbf24' stroke-width='18'/%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230f172a'/%3E%3Cpolygon points='130,370 130,140 380,370' fill='none' stroke='%2338bdf8' stroke-width='26' stroke-linejoin='round'/%3E%3Cpath d='M130 320h50v50' fill='none' stroke='%23fbbf24' stroke-width='18'/%3E%3C/svg%3E">
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        :root {
+            --bg: #070b14;
+            --card: #101726;
+            --card-2: #172136;
+            --border: rgba(148, 163, 184, 0.18);
+            --accent: #38bdf8;
+            --accent-2: #818cf8;
+            --gold: #fbbf24;
+            --green: #34d399;
+            --red: #f87171;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+        }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            min-height: 100vh;
+            min-height: 100dvh;
+            padding: max(12px, env(safe-area-inset-top)) 14px max(34px, env(safe-area-inset-bottom)) 14px;
+        }
+        .container { max-width: 650px; margin: 0 auto; }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+        }
+        .brand h1 { font-size: 20px; font-weight: 800; }
+        .brand span { font-size: 11.5px; color: var(--muted); display: block; }
+        .decimal-box {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            padding: 6px 10px;
+            border-radius: 10px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+        .decimal-box select {
+            background: transparent;
+            color: var(--text);
+            border: none;
+            font-weight: 700;
+            font-size: 12px;
+            outline: none;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+            margin-bottom: 14px;
+            scrollbar-width: none;
+        }
+        .tabs::-webkit-scrollbar { display: none; }
+        .tab-btn {
+            flex: 0 0 auto;
+            background: var(--card);
+            color: var(--muted);
+            border: 1px solid var(--border);
+            padding: 9px 14px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .tab-btn.active {
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(129, 140, 248, 0.22));
+            color: #fff;
+            border-color: var(--accent);
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 14px;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+        }
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .card-title { font-size: 15px; font-weight: 700; color: #fff; }
+        .hint-pill {
+            font-size: 11px;
+            color: var(--accent);
+            background: rgba(56, 189, 248, 0.12);
+            padding: 4px 9px;
+            border-radius: 999px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        /* Interaktive Zeichenfläche */
+        .canvas-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+            font-size: 11.5px;
+            color: var(--muted);
+        }
+        .snap-btn {
+            background: var(--card-2);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .snap-btn.on {
+            border-color: var(--gold);
+            color: var(--gold);
+            background: rgba(251, 191, 36, 0.12);
+        }
+        .sketch-wrap {
+            background: #080d18;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            margin-bottom: 14px;
+            overflow: hidden;
+            position: relative;
+        }
+        #composite-svg {
+            width: 100%;
+            height: 235px;
+            display: block;
+            touch-action: none;
+            cursor: grab;
+        }
+        #composite-svg:active { cursor: grabbing; }
+
+        .input-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .field {
+            background: var(--card-2);
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
+            padding: 8px 11px;
+        }
+        .field:focus-within { border-color: var(--accent); }
+        .field label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+        .field input, .field select {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 700;
+            outline: none;
+        }
+        .field select option { background: #101726; color: #fff; }
+        .field input::placeholder { color: rgba(148, 163, 184, 0.35); font-weight: 400; }
+
+        .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn-calc {
+            flex: 1;
+            min-width: 160px;
+            background: linear-gradient(135deg, #38bdf8, #6366f1);
+            color: #04070d;
+            border: none;
+            padding: 13px;
+            border-radius: 12px;
+            font-size: 14.5px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .btn-calc:active { transform: scale(0.98); }
+        .btn-reset, .btn-add {
+            background: var(--card-2);
+            color: var(--text);
+            border: 1px solid var(--border);
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 13.5px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-add { border-color: rgba(56, 189, 248, 0.45); color: var(--accent); }
+
+        /* Teilkörper-Karten */
+        .part-card {
+            background: #0b111e;
+            border: 1.5px solid var(--border);
+            border-radius: 14px;
+            padding: 12px;
+            margin-bottom: 10px;
+            transition: border-color 0.15s;
+        }
+        .part-card.selected { border-color: var(--accent); }
+        .part-card.subtract {
+            border-color: rgba(248, 113, 113, 0.45);
+            background: rgba(248, 113, 113, 0.04);
+        }
+        .part-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .part-badge {
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--gold);
+        }
+        .part-controls {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+        .op-toggle {
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 800;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            background: rgba(52, 211, 153, 0.15);
+            color: var(--green);
+        }
+        .op-toggle.sub {
+            background: rgba(248, 113, 113, 0.16);
+            color: var(--red);
+        }
+        .del-part {
+            background: rgba(255,255,255,0.06);
+            color: var(--muted);
+            border: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .preset-bar {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            margin-bottom: 12px;
+            padding-bottom: 4px;
+        }
+        .preset-chip {
+            flex: 0 0 auto;
+            background: rgba(251, 191, 36, 0.1);
+            border: 1px solid rgba(251, 191, 36, 0.3);
+            color: #fde68a;
+            padding: 6px 10px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* Ergebnisse & Lösungsweg */
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .res-chip {
+            background: var(--card-2);
+            border-left: 3px solid var(--green);
+            padding: 9px 11px;
+            border-radius: 8px;
+        }
+        .res-chip .k { font-size: 11px; color: var(--muted); }
+        .res-chip .v { font-size: 16px; font-weight: 800; color: #fff; margin-top: 2px; }
+
+        .step-box {
+            background: #0a101d;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+        }
+        .step-title {
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--gold);
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            margin-bottom: 6px;
+        }
+        .math-line {
+            font-family: "SF Mono", "Consolas", "Courier New", monospace;
+            font-size: 13px;
+            line-height: 1.65;
+            color: #e2e8f0;
+            padding-left: 8px;
+            border-left: 2px solid rgba(56, 189, 248, 0.35);
+            margin-bottom: 4px;
+        }
+        .math-line.final {
+            color: var(--green);
+            font-weight: 800;
+            border-left-color: var(--green);
+        }
+        .error-msg {
+            background: rgba(248, 113, 113, 0.14);
+            border: 1px solid var(--red);
+            color: #fecaca;
+            padding: 11px 14px;
+            border-radius: 12px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="brand">
+                <h1>📐 MathSolver</h1>
+                <span>Freier Körper-Baukasten &amp; Lösungswege</span>
+            </div>
+            <div class="decimal-box">
+                <span>Runden:</span>
+                <select id="decimals" onchange="recalcCurrent()">
+                    <option value="2" selected>2 Stellen</option>
+                    <option value="3">3 Stellen</option>
+                    <option value="4">4 Stellen</option>
+                </select>
+            </div>
+        </header>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('composite', this)">🏗️ Zusammengesetzte Körper</button>
+            <button class="tab-btn" onclick="switchTab('pythagoras', this)">📐 Pythagoras &amp; 90°-Dreieck</button>
+            <button class="tab-btn" onclick="switchTab('triangle', this)">🔺 Allg. Dreieck (Sin/Cos)</button>
+            <button class="tab-btn" onclick="switchTab('circle', this)">⭕ Kreis &amp; Kugel</button>
+            <button class="tab-btn" onclick="switchTab('quadratic', this)">📈 pq-Formel (x&sup2;)</button>
+            <button class="tab-btn" onclick="switchTab('percent', this)">% Prozent &amp; Dreisatz</button>
+        </div>
+
+        <!-- 0. FREIER ZUSAMMENGESETZTER KÖRPER-BAUKASTEN -->
+        <section id="sec-composite" class="module">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">🏗️ Freier Körper-Baukasten</span>
+                    <span class="hint-pill">Formen frei verschiebbar</span>
+                </div>
+
+                <!-- Schnell-Vorlagen -->
+                <div class="preset-bar">
+                    <button class="preset-chip" onclick="loadPreset('silo')">🗼 Silo (Zylinder + Kegel)</button>
+                    <button class="preset-chip" onclick="loadPreset('house')">🏠 Haus (Quader + Dach)</button>
+                    <button class="preset-chip" onclick="loadPreset('drilled')">🔩 Bohrung (&minus; Zylinder)</button>
+                    <button class="preset-chip" onclick="loadPreset('lshape')">🧱 Winkel / Anbau</button>
+                </div>
+
+                <div class="canvas-toolbar">
+                    <span>👆 Teilkörper in der Skizze frei ziehen</span>
+                    <button class="snap-btn" id="snap-toggle" onclick="toggleSnap()">🧲 Raster: Aus (Frei)</button>
+                </div>
+
+                <!-- Freie interaktive Zeichenfläche -->
+                <div class="sketch-wrap">
+                    <svg id="composite-svg" viewBox="0 0 360 235"></svg>
+                </div>
+
+                <!-- Liste der Teilkörper -->
+                <div id="parts-list"></div>
+
+                <!-- Optionale gemeinsame Klebe-/Schnittfläche für Oberfläche -->
+                <div class="field" style="margin-bottom: 12px;">
+                    <label>
+                        <span>Verdeckte Berührungsfläche abziehen (optional)</span>
+                        <span style="color:var(--gold);">für Oberfläche O</span>
+                    </label>
+                    <input type="number" inputmode="decimal" id="comp-contact" placeholder="0 (z. B. gemeinsame Schnittfläche)">
+                </div>
+
+                <div class="btn-row">
+                    <button class="btn-add" onclick="addBodyPart('cylinder', '+')">+ Teilkörper</button>
+                    <button class="btn-calc" onclick="solveComposite()">Gesamtkörper berechnen</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 1. PYTHAGORAS & RECHTWINKLIGES DREIECK -->
+        <section id="sec-pythagoras" class="module hidden">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Rechtwinkliges Dreieck (&gamma; = 90&deg;)</span>
+                    <span class="hint-pill">2 beliebige Werte eingeben</span>
+                </div>
+
+                <div class="sketch-wrap" style="padding:10px; display:flex; justify-content:center;">
+                    <svg width="260" height="145" viewBox="0 0 260 145">
+                        <polygon points="45,120 45,25 215,120" fill="rgba(56,189,248,0.08)" stroke="#38bdf8" stroke-width="2.5" stroke-linejoin="round"/>
+                        <path d="M45 102 H63 V120" fill="none" stroke="#fbbf24" stroke-width="2"/>
+                        <circle cx="52" cy="113" r="2" fill="#fbbf24"/>
+                        <text x="24" y="76" fill="#f1f5f9" font-size="13" font-weight="bold">b</text>
+                        <text x="125" y="137" fill="#f1f5f9" font-size="13" font-weight="bold">a</text>
+                        <text x="138" y="64" fill="#38bdf8" font-size="13" font-weight="bold">c (Hypotenuse)</text>
+                        <text x="175" y="114" fill="#fbbf24" font-size="11">&alpha;</text>
+                        <text x="52" y="52" fill="#fbbf24" font-size="11">&beta;</text>
+                    </svg>
+                </div>
+
+                <div class="input-grid">
+                    <div class="field"><label><span>Kathete a</span><span>Seite</span></label><input type="number" inputmode="decimal" id="p-a" placeholder="z. B. 3"></div>
+                    <div class="field"><label><span>Kathete b</span><span>Seite</span></label><input type="number" inputmode="decimal" id="p-b" placeholder="z. B. 4"></div>
+                    <div class="field"><label><span>Hypotenuse c</span><span>gegenüber 90°</span></label><input type="number" inputmode="decimal" id="p-c" placeholder="z. B. 5"></div>
+                    <div class="field"><label><span>Winkel &alpha; (°)</span><span>gegenüber a</span></label><input type="number" inputmode="decimal" id="p-alpha" placeholder="optional"></div>
+                    <div class="field"><label><span>Winkel &beta; (°)</span><span>gegenüber b</span></label><input type="number" inputmode="decimal" id="p-beta" placeholder="optional"></div>
+                </div>
+
+                <div class="btn-row">
+                    <button class="btn-calc" onclick="solvePythagoras()">Berechnen &amp; Lösungsweg zeigen</button>
+                    <button class="btn-reset" onclick="resetInputs('pythagoras')">Leeren</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. ALLGEMEINES DREIECK -->
+        <section id="sec-triangle" class="module hidden">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Allgemeines Dreieck (Sinus- &amp; Kosinussatz)</span>
+                    <span class="hint-pill">3 Werte (mind. 1 Seite)</span>
+                </div>
+                <div class="input-grid">
+                    <div class="field"><label><span>Seite a</span><span>gegenüber &alpha;</span></label><input type="number" inputmode="decimal" id="t-a" placeholder="Seite a"></div>
+                    <div class="field"><label><span>Seite b</span><span>gegenüber &beta;</span></label><input type="number" inputmode="decimal" id="t-b" placeholder="Seite b"></div>
+                    <div class="field"><label><span>Seite c</span><span>gegenüber &gamma;</span></label><input type="number" inputmode="decimal" id="t-c" placeholder="Seite c"></div>
+                    <div class="field"><label><span>Winkel &alpha; (°)</span><span>Grad</span></label><input type="number" inputmode="decimal" id="t-alpha" placeholder="Winkel &alpha;"></div>
+                    <div class="field"><label><span>Winkel &beta; (°)</span><span>Grad</span></label><input type="number" inputmode="decimal" id="t-beta" placeholder="Winkel &beta;"></div>
+                    <div class="field"><label><span>Winkel &gamma; (°)</span><span>Grad</span></label><input type="number" inputmode="decimal" id="t-gamma" placeholder="Winkel &gamma;"></div>
+                </div>
+                <div class="btn-row">
+                    <button class="btn-calc" onclick="solveTriangle()">Dreieck lösen</button>
+                    <button class="btn-reset" onclick="resetInputs('triangle')">Leeren</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. KREIS & KUGEL -->
+        <section id="sec-circle" class="module hidden">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Kreis &amp; Kugel</span>
+                    <span class="hint-pill">1 beliebigen Wert eingeben</span>
+                </div>
+                <div class="input-grid">
+                    <div class="field"><label><span>Radius r</span><span>Länge</span></label><input type="number" inputmode="decimal" id="c-r" placeholder="z. B. 5"></div>
+                    <div class="field"><label><span>Durchmesser d</span><span>d = 2 &middot; r</span></label><input type="number" inputmode="decimal" id="c-d" placeholder="z. B. 10"></div>
+                    <div class="field"><label><span>Umfang U</span><span>U = 2 &middot; &pi; &middot; r</span></label><input type="number" inputmode="decimal" id="c-u" placeholder="Umfang"></div>
+                    <div class="field"><label><span>Kreisfläche A</span><span>A = &pi; &middot; r&sup2;</span></label><input type="number" inputmode="decimal" id="c-a" placeholder="Fläche"></div>
+                </div>
+                <div class="btn-row">
+                    <button class="btn-calc" onclick="solveCircle()">Alle Werte berechnen</button>
+                    <button class="btn-reset" onclick="resetInputs('circle')">Leeren</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. QUADRATISCHE GLEICHUNG -->
+        <section id="sec-quadratic" class="module hidden">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Quadratische Gleichung (ax&sup2; + bx + c = 0)</span>
+                    <span class="hint-pill">a, b, c eingeben</span>
+                </div>
+                <div class="input-grid" style="grid-template-columns: repeat(3, 1fr);">
+                    <div class="field"><label><span>Faktor a</span><span>vor x&sup2;</span></label><input type="number" inputmode="decimal" id="q-a" value="1"></div>
+                    <div class="field"><label><span>Faktor b</span><span>vor x</span></label><input type="number" inputmode="decimal" id="q-b" placeholder="z. B. -5"></div>
+                    <div class="field"><label><span>Zahl c</span><span>ohne x</span></label><input type="number" inputmode="decimal" id="q-c" placeholder="z. B. 6"></div>
+                </div>
+                <div class="btn-row">
+                    <button class="btn-calc" onclick="solveQuadratic()">Nullstellen x&sub1;, x&sub2; berechnen</button>
+                    <button class="btn-reset" onclick="resetInputs('quadratic')">Leeren</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. PROZENTRECHNUNG -->
+        <section id="sec-percent" class="module hidden">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Prozentrechnung (W = G &middot; p / 100)</span>
+                    <span class="hint-pill">2 Werte eingeben</span>
+                </div>
+                <div class="input-grid" style="grid-template-columns: repeat(3, 1fr);">
+                    <div class="field"><label><span>Grundwert G</span><span>100 %</span></label><input type="number" inputmode="decimal" id="pct-g" placeholder="z. B. 200"></div>
+                    <div class="field"><label><span>Prozentsatz p</span><span>in %</span></label><input type="number" inputmode="decimal" id="pct-p" placeholder="z. B. 15"></div>
+                    <div class="field"><label><span>Prozentwert W</span><span>Anteil</span></label><input type="number" inputmode="decimal" id="pct-w" placeholder="z. B. 30"></div>
+                </div>
+                <div class="btn-row">
+                    <button class="btn-calc" onclick="solvePercent()">Berechnen</button>
+                    <button class="btn-reset" onclick="resetInputs('percent')">Leeren</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ERGEBNIS- & LÖSUNGSWEG-KARTE -->
+        <div id="output-area" class="card hidden"></div>
+    </div>
+
+    <script>
+        let currentTab = 'composite';
+
+        function fmt(num) {
+            const dec = parseInt(document.getElementById('decimals').value, 10);
+            if (!isFinite(num)) return '—';
+            return Number(num.toFixed(dec)).toString().replace('.', ',');
+        }
+
+        function val(id) {
+            const el = document.getElementById(id);
+            if (!el) return null;
+            const raw = el.value.trim().replace(',', '.');
+            if (raw === '') return null;
+            const n = parseFloat(raw);
+            return isNaN(n) ? null : n;
+        }
+
+        function switchTab(tab, btn) {
+            currentTab = tab;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.querySelectorAll('.module').forEach(m => m.classList.add('hidden'));
+            document.getElementById('sec-' + tab).classList.remove('hidden');
+            document.getElementById('output-area').classList.add('hidden');
+        }
+
+        function resetInputs(tab) {
+            document.querySelectorAll('#sec-' + tab + ' input').forEach(inp => {
+                if (inp.id === 'q-a') inp.value = '1';
+                else inp.value = '';
+            });
+            document.getElementById('output-area').classList.add('hidden');
+        }
+
+        function recalcCurrent() {
+            if (document.getElementById('output-area').classList.contains('hidden')) return;
+            if (currentTab === 'composite') solveComposite();
+            else if (currentTab === 'pythagoras') solvePythagoras();
+            else if (currentTab === 'triangle') solveTriangle();
+            else if (currentTab === 'circle') solveCircle();
+            else if (currentTab === 'quadratic') solveQuadratic();
+            else if (currentTab === 'percent') solvePercent();
+        }
+
+        function showError(msg) {
+            const out = document.getElementById('output-area');
+            out.classList.remove('hidden');
+            out.innerHTML = `<div class="error-msg">⚠️ <strong>Hinweis:</strong> ${msg}</div>`;
+        }
+
+        function renderSolution(chips, steps) {
+            const out = document.getElementById('output-area');
+            out.classList.remove('hidden');
+
+            const chipsHTML = chips.map(c => `
+                <div class="res-chip">
+                    <div class="k">${c.label}</div>
+                    <div class="v">${c.value}</div>
+                </div>
+            `).join('');
+
+            const stepsHTML = steps.map((s, idx) => `
+                <div class="step-box">
+                    <div class="step-title">Schritt ${idx + 1}: ${s.title}</div>
+                    ${s.lines.map((l, li) => `<div class="math-line ${li === s.lines.length - 1 ? 'final' : ''}">${l}</div>`).join('')}
+                </div>
+            `).join('');
+
+            out.innerHTML = `
+                <div class="card-header"><span class="card-title">✅ Alle berechneten Werte</span></div>
+                <div class="results-grid">${chipsHTML}</div>
+                <div class="card-header" style="margin-top:6px;"><span class="card-title">📝 Schritt-für-Schritt Lösungsweg</span></div>
+                ${stepsHTML}
+            `;
+            out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        // =========================================================
+        // 0. FREIER ZUSAMMENGESETZTER KÖRPER-BAUKASTEN (DRAG & DROP)
+        // =========================================================
+        let bodyParts = [];
+        let partCounter = 1;
+        let selectedPartId = null;
+        let snapEnabled = false;
+
+        const SHAPE_DEFS = {
+            cuboid: {
+                name: 'Quader / Würfel',
+                fields: [
+                    { key: 'a', label: 'Länge a', ph: 'z. B. 6' },
+                    { key: 'b', label: 'Breite b', ph: 'z. B. 4' },
+                    { key: 'c', label: 'Höhe c', ph: 'z. B. 3' }
+                ]
+            },
+            cylinder: {
+                name: 'Zylinder',
+                fields: [
+                    { key: 'r', label: 'Radius r', ph: 'z. B. 2' },
+                    { key: 'h', label: 'Höhe h', ph: 'z. B. 5' }
+                ]
+            },
+            cone: {
+                name: 'Kegel',
+                fields: [
+                    { key: 'r', label: 'Radius r', ph: 'z. B. 2' },
+                    { key: 'h', label: 'Höhe h', ph: 'z. B. 3' }
+                ]
+            },
+            pyramid: {
+                name: 'Quadratische Pyramide',
+                fields: [
+                    { key: 'a', label: 'Grundseite a', ph: 'z. B. 4' },
+                    { key: 'h', label: 'Höhe h', ph: 'z. B. 3' }
+                ]
+            },
+            hemisphere: {
+                name: 'Halbkugel',
+                fields: [
+                    { key: 'r', label: 'Radius r', ph: 'z. B. 2' }
+                ]
+            },
+            prism: {
+                name: 'Dreiecksprisma (Dach)',
+                fields: [
+                    { key: 'g', label: 'Grundseite g', ph: 'z. B. 4' },
+                    { key: 'hd', label: 'Dreieckshöhe hd', ph: 'z. B. 2' },
+                    { key: 'l', label: 'Körperlänge l', ph: 'z. B. 6' }
+                ]
+            }
+        };
+
+        function toggleSnap() {
+            snapEnabled = !snapEnabled;
+            const btn = document.getElementById('snap-toggle');
+            btn.textContent = snapEnabled ? '🧲 Raster: An (10px)' : '🧲 Raster: Aus (Frei)';
+            btn.classList.toggle('on', snapEnabled);
+        }
+
+        function addBodyPart(type = 'cylinder', op = '+', presetVals = {}, pos = null) {
+            const id = partCounter++;
+            const defaultX = pos ? pos.x : 180 + (bodyParts.length % 3 - 1) * 35;
+            const defaultY = pos ? pos.y : 120 - (bodyParts.length % 3) * 20;
+            bodyParts.push({
+                id,
+                type,
+                op,
+                values: { ...presetVals },
+                x: defaultX,
+                y: defaultY
+            });
+            selectedPartId = id;
+            renderPartsList();
+            drawCompositePreview();
+        }
+
+        function removeBodyPart(id) {
+            if (bodyParts.length <= 1) return;
+            bodyParts = bodyParts.filter(p => p.id !== id);
+            if (selectedPartId === id) selectedPartId = bodyParts[0].id;
+            renderPartsList();
+            drawCompositePreview();
+        }
+
+        function togglePartOp(id) {
+            const p = bodyParts.find(item => item.id === id);
+            if (!p) return;
+            p.op = p.op === '+' ? '-' : '+';
+            renderPartsList();
+            drawCompositePreview();
+        }
+
+        function changePartType(id, newType) {
+            const p = bodyParts.find(item => item.id === id);
+            if (!p) return;
+            p.type = newType;
+            p.values = {};
+            renderPartsList();
+            drawCompositePreview();
+        }
+
+        function updatePartValue(id, key, rawVal) {
+            const p = bodyParts.find(item => item.id === id);
+            if (!p) return;
+            const parsed = parseFloat(rawVal.replace(',', '.'));
+            p.values[key] = isNaN(parsed) ? null : parsed;
+            drawCompositePreview();
+        }
+
+        function loadPreset(name) {
+            bodyParts = [];
+            partCounter = 1;
+            if (name === 'silo') {
+                addBodyPart('cylinder', '+', { r: 2, h: 5 }, { x: 180, y: 155 });
+                addBodyPart('cone', '+', { r: 2, h: 2.5 }, { x: 180, y: 92 });
+                document.getElementById('comp-contact').value = fmt(Math.PI * 4);
+            } else if (name === 'house') {
+                addBodyPart('cuboid', '+', { a: 6, b: 4, c: 3 }, { x: 180, y: 162 });
+                addBodyPart('prism', '+', { g: 4, hd: 2, l: 6 }, { x: 180, y: 112 });
+                document.getElementById('comp-contact').value = '24';
+            } else if (name === 'drilled') {
+                addBodyPart('cuboid', '+', { a: 6, b: 6, c: 4 }, { x: 180, y: 135 });
+                addBodyPart('cylinder', '-', { r: 1.5, h: 4 }, { x: 180, y: 135 });
+                document.getElementById('comp-contact').value = '0';
+            } else if (name === 'lshape') {
+                addBodyPart('cuboid', '+', { a: 4, b: 4, c: 6 }, { x: 140, y: 130 });
+                addBodyPart('cuboid', '+', { a: 5, b: 4, c: 3 }, { x: 222, y: 155 });
+                document.getElementById('comp-contact').value = '12';
+            }
+            solveComposite();
+        }
+
+        function renderPartsList() {
+            const wrap = document.getElementById('parts-list');
+            wrap.innerHTML = bodyParts.map((p, idx) => {
+                const def = SHAPE_DEFS[p.type];
+                const options = Object.entries(SHAPE_DEFS).map(([k, v]) =>
+                    `<option value="${k}" ${p.type === k ? 'selected' : ''}>${v.name}</option>`
+                ).join('');
+
+                const inputs = def.fields.map(f => `
+                    <div class="field">
+                        <label><span>${f.label}</span></label>
+                        <input type="number" inputmode="decimal" placeholder="${f.ph}"
+                               value="${p.values[f.key] ?? ''}"
+                               onfocus="selectedPartId=${p.id}; drawCompositePreview();"
+                               oninput="updatePartValue(${p.id}, '${f.key}', this.value)">
+                    </div>
+                `).join('');
+
+                return `
+                    <div class="part-card ${p.op === '-' ? 'subtract' : ''} ${selectedPartId === p.id ? 'selected' : ''}"
+                         onclick="selectedPartId=${p.id};">
+                        <div class="part-top">
+                            <span class="part-badge">Teilkörper ${idx + 1}</span>
+                            <div class="part-controls">
+                                <button class="op-toggle ${p.op === '-' ? 'sub' : ''}" onclick="event.stopPropagation(); togglePartOp(${p.id})">
+                                    ${p.op === '+' ? '+ Addieren' : '− Abziehen'}
+                                </button>
+                                ${bodyParts.length > 1 ? `<button class="del-part" onclick="event.stopPropagation(); removeBodyPart(${p.id})">✕</button>` : ''}
+                            </div>
+                        </div>
+                        <div class="field" style="margin-bottom:8px;">
+                            <label><span>Körperform wählen</span></label>
+                            <select onchange="changePartType(${p.id}, this.value)">${options}</select>
+                        </div>
+                        <div class="input-grid" style="margin-bottom:0; grid-template-columns: repeat(${Math.min(def.fields.length, 3)}, 1fr);">
+                            ${inputs}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Proportionale Darstellung & freie Positionierung auf dem SVG-Canvas
+        function getVisualDimensions(p) {
+            const scale = 14;
+            const v = p.values;
+            if (p.type === 'cuboid') {
+                return {
+                    w: Math.max(36, Math.min(160, (v.a || 4) * scale)),
+                    h: Math.max(30, Math.min(120, (v.c || 3) * scale))
+                };
+            }
+            if (p.type === 'cylinder' || p.type === 'cone') {
+                return {
+                    w: Math.max(34, Math.min(150, ((v.r || 2) * 2) * scale)),
+                    h: Math.max(32, Math.min(125, (v.h || 4) * scale))
+                };
+            }
+            if (p.type === 'pyramid') {
+                return {
+                    w: Math.max(38, Math.min(150, (v.a || 4) * scale)),
+                    h: Math.max(32, Math.min(120, (v.h || 3) * scale))
+                };
+            }
+            if (p.type === 'hemisphere') {
+                const d = Math.max(40, Math.min(150, ((v.r || 2) * 2) * scale));
+                return { w: d, h: d * 0.5 };
+            }
+            if (p.type === 'prism') {
+                return {
+                    w: Math.max(40, Math.min(160, (v.g || 4) * scale)),
+                    h: Math.max(28, Math.min(110, (v.hd || 2.5) * scale))
+                };
+            }
+            return { w: 70, h: 55 };
+        }
+
+        function drawCompositePreview() {
+            const svg = document.getElementById('composite-svg');
+
+            // Dezentes Hintergrund-Gitter
+            let gridLines = '';
+            for (let gx = 20; gx < 360; gx += 20) {
+                gridLines += `<line x1="${gx}" y1="0" x2="${gx}" y2="235" stroke="rgba(148,163,184,0.06)" stroke-width="1"/>`;
+            }
+            for (let gy = 20; gy < 235; gy += 20) {
+                gridLines += `<line x1="0" y1="${gy}" x2="360" y2="${gy}" stroke="rgba(148,163,184,0.06)" stroke-width="1"/>`;
+            }
+
+            const shapesHTML = bodyParts.map((p, idx) => {
+                const isSub = p.op === '-';
+                const isSel = p.id === selectedPartId;
+                const stroke = isSub ? '#f87171' : (isSel ? '#fbbf24' : '#38bdf8');
+                const fill = isSub ? 'rgba(248, 113, 113, 0.22)' : (isSel ? 'rgba(251, 191, 36, 0.16)' : 'rgba(56, 189, 248, 0.16)');
+                const dash = isSub ? 'stroke-dasharray="5 3"' : '';
+                const sw = isSel ? 2.8 : 2.1;
+
+                const { w, h } = getVisualDimensions(p);
+                const x0 = p.x - w / 2;
+                const y0 = p.y - h / 2;
+                let geo = '';
+
+                if (p.type === 'cuboid') {
+                    geo = `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${dash}/>`;
+                } else if (p.type === 'cylinder') {
+                    geo = `
+                        <rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${dash}/>
+                        <ellipse cx="${p.x}" cy="${y0}" rx="${w / 2}" ry="6" fill="none" stroke="${stroke}" stroke-width="1.5" ${dash}/>
+                        <ellipse cx="${p.x}" cy="${y0 + h}" rx="${w / 2}" ry="6" fill="none" stroke="${stroke}" stroke-width="1.5" ${dash}/>
+                    `;
+                } else if (p.type === 'cone' || p.type === 'pyramid' || p.type === 'prism') {
+                    geo = `<polygon points="${x0},${y0 + h} ${x0 + w},${y0 + h} ${p.x},${y0}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" ${dash}/>`;
+                } else if (p.type === 'hemisphere') {
+                    geo = `<path d="M ${x0} ${y0 + h} A ${w / 2} ${h} 0 0 1 ${x0 + w} ${y0 + h} Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${dash}/>`;
+                }
+
+                const labelText = `${isSub ? '−' : ''}V${idx + 1}`;
+                return `
+                    <g data-part-id="${p.id}" style="cursor:grab;">
+                        ${geo}
+                        <circle cx="${p.x}" cy="${p.y}" r="13" fill="rgba(7, 11, 20, 0.72)"/>
+                        <text x="${p.x}" y="${p.y + 4}" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle" pointer-events="none">${labelText}</text>
+                    </g>
+                `;
+            }).join('');
+
+            svg.innerHTML = gridLines + shapesHTML;
+        }
+
+        // --- FREIES DRAG & DROP AUF DEM SVG ---
+        let dragState = { active: false, partId: null, offsetX: 0, offsetY: 0 };
+        const compSvg = document.getElementById('composite-svg');
+
+        function getSvgCoords(evt) {
+            const rect = compSvg.getBoundingClientRect();
+            const scaleX = 360 / rect.width;
+            const scaleY = 235 / rect.height;
+            return {
+                x: (evt.clientX - rect.left) * scaleX,
+                y: (evt.clientY - rect.top) * scaleY
+            };
+        }
+
+        compSvg.addEventListener('pointerdown', (e) => {
+            const targetGroup = e.target.closest('g[data-part-id]');
+            if (!targetGroup) return;
+            e.preventDefault();
+            const id = parseInt(targetGroup.getAttribute('data-part-id'), 10);
+            const part = bodyParts.find(p => p.id === id);
+            if (!part) return;
+
+            selectedPartId = id;
+            const pt = getSvgCoords(e);
+            dragState = {
+                active: true,
+                partId: id,
+                offsetX: pt.x - part.x,
+                offsetY: pt.y - part.y
+            };
+            compSvg.setPointerCapture(e.pointerId);
+            renderPartsList();
+            drawCompositePreview();
+        });
+
+        compSvg.addEventListener('pointermove', (e) => {
+            if (!dragState.active) return;
+            const part = bodyParts.find(p => p.id === dragState.partId);
+            if (!part) return;
+
+            const pt = getSvgCoords(e);
+            let nx = pt.x - dragState.offsetX;
+            let ny = pt.y - dragState.offsetY;
+
+            if (snapEnabled) {
+                nx = Math.round(nx / 10) * 10;
+                ny = Math.round(ny / 10) * 10;
+            }
+
+            part.x = Math.max(25, Math.min(335, nx));
+            part.y = Math.max(25, Math.min(210, ny));
+            drawCompositePreview();
+        });
+
+        compSvg.addEventListener('pointerup', (e) => {
+            if (dragState.active) {
+                dragState.active = false;
+                try { compSvg.releasePointerCapture(e.pointerId); } catch (err) {}
+            }
+        });
+
+        function solveComposite() {
+            const steps = [];
+            let totalVol = 0;
+            let totalSurf = 0;
+            const volTerms = [];
+            const surfTerms = [];
+
+            for (let i = 0; i < bodyParts.length; i++) {
+                const p = bodyParts[i];
+                const idx = i + 1;
+                const v = p.values;
+                let V = 0, O = 0;
+                const lines = [];
+
+                if (p.type === 'cuboid') {
+                    if (!v.a || !v.b || !v.c || v.a <= 0 || v.b <= 0 || v.c <= 0) {
+                        return showError(`Bitte bei Teilkörper ${idx} (Quader) gültige Werte > 0 für a, b und c eingeben.`);
+                    }
+                    V = v.a * v.b * v.c;
+                    O = 2 * (v.a * v.b + v.a * v.c + v.b * v.c);
+                    lines.push(`Volumen: V${idx} = a · b · c = ${fmt(v.a)} · ${fmt(v.b)} · ${fmt(v.c)} = ${fmt(V)}`);
+                    lines.push(`Oberfläche: O${idx} = 2·(a·b + a·c + b·c) = ${fmt(O)}`);
+                } else if (p.type === 'cylinder') {
+                    if (!v.r || !v.h || v.r <= 0 || v.h <= 0) {
+                        return showError(`Bitte bei Teilkörper ${idx} (Zylinder) Radius r und Höhe h > 0 eingeben.`);
+                    }
+                    V = Math.PI * v.r * v.r * v.h;
+                    const M = 2 * Math.PI * v.r * v.h;
+                    O = 2 * Math.PI * v.r * v.r + M;
+                    lines.push(`Volumen: V${idx} = π · r² · h = π · ${fmt(v.r)}² · ${fmt(v.h)} = ${fmt(V)}`);
+                    lines.push(`Mantel M${idx} = 2·π·r·h = ${fmt(M)}  |  Gesamtoberfläche O${idx} = ${fmt(O)}`);
+                } else if (p.type === 'cone') {
+                    if (!v.r || !v.h || v.r <= 0 || v.h <= 0) {
+                        return showError(`Bitte bei Teilkörper ${idx} (Kegel) Radius r und Höhe h > 0 eingeben.`);
+                    }
+                    const s = Math.sqrt(v.r * v.r + v.h * v.h);
+                    V = (1 / 3) * Math.PI * v.r * v.r * v.h;
+                    const M = Math.PI * v.r * s;
+                    O = Math.PI * v.r * v.r + M;
+                    lines.push(`Mantellinie s = √(r² + h²) = √(${fmt(v.r)}² + ${fmt(v.h)}²) = ${fmt(s)}`);
+                    lines.push(`Volumen: V${idx} = 1/3 · π · r² · h = ${fmt(V)}`);
+                    lines.push(`Mantel M${idx} = π · r · s = ${fmt(M)}  |  Oberfläche O${idx} = ${fmt(O)}`);
+                } else if (p.type === 'pyramid') {
+                    if (!v.a || !v.h || v.a <= 0 || v.h <= 0) {
+                        return showError(`Bitte bei Teilkörper ${idx} (Pyramide) Grundseite a und Höhe h > 0 eingeben.`);
+                    }
+                    const ha = Math.sqrt((v.a / 2) * (v.a / 2) + v.h * v.h);
+                    V = (1 / 3) * v.a * v.a * v.h;
+                    O = v.a * v.a + 2 * v.a * ha;
+                    lines.push(`Seitenhöhe ha = √((a/2)² + h²) = ${fmt(ha)}`);
+                    lines.push(`Volumen: V${idx} = 1/3 · a² · h = ${fmt(V)}  |  Oberfläche O${idx} = ${fmt(O)}`);
+                } else if (p.type === 'hemisphere') {
+                    if (!v.r || v.r <= 0) {
+                        return showError(`Bitte bei Teilkörper ${idx} (Halbkugel) Radius r > 0 eingeben.`);
+                    }
+                    V = (2 / 3) * Math.PI * Math.pow(v.r, 3);
+                    const curved = 2 * Math.PI * v.r * v.r;
+                    O = 3 * Math.PI * v.r * v.r;
+                    lines.push(`Volumen: V${idx} = 2/3 · π · r³ = ${fmt(V)}`);
+                    lines.push(`Kuppel-Fläche = 2·π·r² = ${fmt(curved)}  |  Mit Schnittkreis O${idx} = ${fmt(O)}`);
+                } else if (p.type === 'prism') {
+                    if (!v.g || !v.hd || !v.l || v.g <= 0 || v.hd <= 0 || v.l <= 0) {
+                        return showError(`Bitte bei Teilkörper ${idx} (Dreiecksprisma) g, hd und l > 0 eingeben.`);
+                    }
+                    const G = 0.5 * v.g * v.hd;
+                    const side = Math.sqrt((v.g / 2) * (v.g / 2) + v.hd * v.hd);
+                    V = G * v.l;
+                    O = 2 * G + (v.g + 2 * side) * v.l;
+                    lines.push(`Grundfläche G = ½ · g · hd = ${fmt(G)}  |  Dachschräge s = ${fmt(side)}`);
+                    lines.push(`Volumen: V${idx} = G · l = ${fmt(V)}  |  Oberfläche O${idx} = ${fmt(O)}`);
+                }
+
+                const sign = p.op === '+' ? 1 : -1;
+                totalVol += sign * V;
+                totalSurf += sign * O;
+                volTerms.push(`${p.op === '+' && i > 0 ? '+ ' : (p.op === '-' ? '− ' : '')}${fmt(V)}`);
+                surfTerms.push(`${p.op === '+' && i > 0 ? '+ ' : (p.op === '-' ? '− ' : '')}${fmt(O)}`);
+
+                steps.push({
+                    title: `Teilkörper ${idx}: ${SHAPE_DEFS[p.type].name} (${p.op === '+' ? 'Addieren' : 'Abziehen'})`,
+                    lines
+                });
+            }
+
+            const contact = val('comp-contact') || 0;
+            let finalSurf = totalSurf;
+            const summaryLines = [
+                `Gesamtvolumen: V_ges = ${volTerms.join(' ')} = ${fmt(totalVol)}`
+            ];
+
+            if (contact > 0) {
+                finalSurf = totalSurf - 2 * contact;
+                summaryLines.push(`Schnittflächen-Abzug (2× verdeckte Fläche): 2 · ${fmt(contact)} = ${fmt(2 * contact)}`);
+                summaryLines.push(`Sichtbare Oberfläche: O_ges = (${surfTerms.join(' ')}) − ${fmt(2 * contact)} = ${fmt(finalSurf)}`);
+            } else {
+                summaryLines.push(`Summe der Teiloberflächen: O = ${surfTerms.join(' ')} = ${fmt(totalSurf)}`);
+            }
+
+            steps.push({
+                title: "Gesamtergebnis zusammenfassen",
+                lines: summaryLines
+            });
+
+            renderSolution([
+                { label: "Gesamtvolumen V_ges", value: fmt(totalVol) },
+                { label: "Oberfläche O_ges", value: fmt(finalSurf) }
+            ], steps);
+        }
+
+        // Standard-Vorlage beim Start laden
+        loadPreset('silo');
+
+        // =========================================================
+        // 1. PYTHAGORAS & RECHTWINKLIGES DREIECK
+        // =========================================================
+        const toRad = deg => deg * Math.PI / 180;
+        const toDeg = rad => rad * 180 / Math.PI;
+
+        function solvePythagoras() {
+            let a = val('p-a'), b = val('p-b'), c = val('p-c');
+            let alpha = val('p-alpha'), beta = val('p-beta');
+
+            const givenCount = [a, b, c, alpha, beta].filter(v => v !== null).length;
+            if (givenCount !== 2) return showError("Bitte gib genau 2 bekannte Werte ein und lass die übrigen Felder leer.");
+            if ([a, b, c].some(v => v !== null && v <= 0)) return showError("Seitenlängen müssen größer als 0 sein.");
+            if ((alpha !== null && (alpha <= 0 || alpha >= 90)) || (beta !== null && (beta <= 0 || beta >= 90))) {
+                return showError("Im rechtwinkligen Dreieck müssen α und β zwischen 0° und 90° liegen.");
+            }
+            if (alpha !== null && beta !== null) return showError("Bitte gib mindestens eine Seitenlänge ein.");
+
+            const steps = [];
+
+            if (a !== null && b !== null) {
+                c = Math.sqrt(a * a + b * b);
+                steps.push({
+                    title: "Hypotenuse c mit dem Satz des Pythagoras",
+                    lines: [
+                        `Formel: c² = a² + b²`,
+                        `Einsetzen: c² = ${fmt(a)}² + ${fmt(b)}² = ${fmt(a * a + b * b)}`,
+                        `Wurzel ziehen: c = √(${fmt(a * a + b * b)}) = ${fmt(c)}`
+                    ]
+                });
+                alpha = toDeg(Math.atan(a / b));
+                beta = 90 - alpha;
+                steps.push({
+                    title: "Winkel α und β berechnen (Tangens)",
+                    lines: [
+                        `tan(α) = a / b = ${fmt(a)} / ${fmt(b)} = ${fmt(a / b)}`,
+                        `α = arctan(${fmt(a / b)}) = ${fmt(alpha)}°  |  β = 90° - α = ${fmt(beta)}°`
+                    ]
+                });
+            } else if (a !== null && c !== null) {
+                if (c <= a) return showError("Die Hypotenuse c muss länger sein als die Kathete a!");
+                b = Math.sqrt(c * c - a * a);
+                steps.push({
+                    title: "Kathete b mit umgestelltem Pythagoras",
+                    lines: [
+                        `b = √(c² - a²) = √(${fmt(c)}² - ${fmt(a)}²) = √(${fmt(c * c - a * a)})`,
+                        `Ergebnis: b = ${fmt(b)}`
+                    ]
+                });
+                alpha = toDeg(Math.asin(a / c));
+                beta = 90 - alpha;
+                steps.push({
+                    title: "Winkel α und β über Sinus",
+                    lines: [`sin(α) = a / c = ${fmt(a / c)}  =>  α = ${fmt(alpha)}°, β = ${fmt(beta)}°`]
+                });
+            } else if (b !== null && c !== null) {
+                if (c <= b) return showError("Die Hypotenuse c muss länger sein als die Kathete b!");
+                a = Math.sqrt(c * c - b * b);
+                steps.push({
+                    title: "Kathete a mit umgestelltem Pythagoras",
+                    lines: [
+                        `a = √(c² - b²) = √(${fmt(c)}² - ${fmt(b)}²) = √(${fmt(c * c - b * b)})`,
+                        `Ergebnis: a = ${fmt(a)}`
+                    ]
+                });
+                beta = toDeg(Math.asin(b / c));
+                alpha = 90 - beta;
+                steps.push({
+                    title: "Winkel β und α über Sinus",
+                    lines: [`sin(β) = b / c = ${fmt(b / c)}  =>  β = ${fmt(beta)}°, α = ${fmt(alpha)}°`]
+                });
+            } else {
+                if (alpha !== null) beta = 90 - alpha;
+                else alpha = 90 - beta;
+                steps.push({ title: "Winkelsumme im rechtwinkligen Dreieck", lines: [`α = ${fmt(alpha)}°, β = ${fmt(beta)}°`] });
+
+                if (c !== null) {
+                    a = c * Math.sin(toRad(alpha));
+                    b = c * Math.cos(toRad(alpha));
+                    steps.push({
+                        title: "Katheten a und b aus c",
+                        lines: [`a = c · sin(α) = ${fmt(a)}`, `b = c · cos(α) = ${fmt(b)}`]
+                    });
+                } else if (a !== null) {
+                    c = a / Math.sin(toRad(alpha));
+                    b = a / Math.tan(toRad(alpha));
+                    steps.push({
+                        title: "Seiten c und b aus a",
+                        lines: [`c = a / sin(α) = ${fmt(c)}`, `b = a / tan(α) = ${fmt(b)}`]
+                    });
+                } else if (b !== null) {
+                    c = b / Math.cos(toRad(alpha));
+                    a = b * Math.tan(toRad(alpha));
+                    steps.push({
+                        title: "Seiten c und a aus b",
+                        lines: [`c = b / cos(α) = ${fmt(c)}`, `a = b · tan(α) = ${fmt(a)}`]
+                    });
+                }
+            }
+
+            const area = 0.5 * a * b;
+            const perim = a + b + c;
+            const height = (a * b) / c;
+            steps.push({
+                title: "Fläche A, Umfang U & Höhe h",
+                lines: [`A = (a · b) / 2 = ${fmt(area)}  |  U = ${fmt(perim)}  |  h = ${fmt(height)}`]
+            });
+
+            renderSolution([
+                { label: "Kathete a", value: fmt(a) },
+                { label: "Kathete b", value: fmt(b) },
+                { label: "Hypotenuse c", value: fmt(c) },
+                { label: "Winkel α / β", value: `${fmt(alpha)}° / ${fmt(beta)}°` },
+                { label: "Fläche A", value: fmt(area) },
+                { label: "Umfang U / Höhe h", value: `${fmt(perim)} / ${fmt(height)}` }
+            ], steps);
+        }
+
+        // =========================================================
+        // 2. ALLGEMEINES DREIECK
+        // =========================================================
+        function solveTriangle() {
+            let a = val('t-a'), b = val('t-b'), c = val('t-c');
+            let alpha = val('t-alpha'), beta = val('t-beta'), gamma = val('t-gamma');
+
+            const sides = [a, b, c].filter(v => v !== null).length;
+            const angles = [alpha, beta, gamma].filter(v => v !== null).length;
+            if (sides + angles !== 3 || sides < 1) {
+                return showError("Bitte gib genau 3 Werte ein (davon mindestens 1 Seitenlänge).");
+            }
+
+            const steps = [];
+            if (sides === 3) {
+                if (a + b <= c || a + c <= b || b + c <= a) return showError("Dreiecksungleichung verletzt.");
+                alpha = toDeg(Math.acos((b * b + c * c - a * a) / (2 * b * c)));
+                beta = toDeg(Math.acos((a * a + c * c - b * b) / (2 * a * c)));
+                gamma = 180 - alpha - beta;
+                steps.push({
+                    title: "Winkel mit dem Kosinussatz (SSS)",
+                    lines: [`α = ${fmt(alpha)}°`, `β = ${fmt(beta)}°`, `γ = 180° - α - β = ${fmt(gamma)}°`]
+                });
+            } else if (angles === 2) {
+                if (alpha === null) alpha = 180 - beta - gamma;
+                else if (beta === null) beta = 180 - alpha - gamma;
+                else gamma = 180 - alpha - beta;
+                if (alpha <= 0 || beta <= 0 || gamma <= 0) return showError("Winkelsumme ungültig.");
+                const ratio = a !== null ? a / Math.sin(toRad(alpha)) : (b !== null ? b / Math.sin(toRad(beta)) : c / Math.sin(toRad(gamma)));
+                a = ratio * Math.sin(toRad(alpha));
+                b = ratio * Math.sin(toRad(beta));
+                c = ratio * Math.sin(toRad(gamma));
+                steps.push({
+                    title: "Seiten mit dem Sinussatz (WSW)",
+                    lines: [`α = ${fmt(alpha)}°, β = ${fmt(beta)}°, γ = ${fmt(gamma)}°`, `a = ${fmt(a)}, b = ${fmt(b)}, c = ${fmt(c)}`]
+                });
+            } else if (sides === 2 && angles === 1) {
+                if (a !== null && b !== null && gamma !== null) {
+                    c = Math.sqrt(a * a + b * b - 2 * a * b * Math.cos(toRad(gamma)));
+                    alpha = toDeg(Math.acos((b * b + c * c - a * a) / (2 * b * c)));
+                    beta = 180 - alpha - gamma;
+                } else if (a !== null && c !== null && beta !== null) {
+                    b = Math.sqrt(a * a + c * c - 2 * a * c * Math.cos(toRad(beta)));
+                    alpha = toDeg(Math.acos((b * b + c * c - a * a) / (2 * b * c)));
+                    gamma = 180 - alpha - beta;
+                } else if (b !== null && c !== null && alpha !== null) {
+                    a = Math.sqrt(b * b + c * c - 2 * b * c * Math.cos(toRad(alpha)));
+                    beta = toDeg(Math.acos((a * a + c * c - b * b) / (2 * a * c)));
+                    gamma = 180 - alpha - beta;
+                } else {
+                    return showError("Bitte den eingeschlossenen Winkel angeben (z. B. a, b und γ).");
+                }
+                steps.push({
+                    title: "Fehlende Seite & Winkel mit Kosinussatz (SWS)",
+                    lines: [`a = ${fmt(a)}, b = ${fmt(b)}, c = ${fmt(c)}`, `α = ${fmt(alpha)}°, β = ${fmt(beta)}°, γ = ${fmt(gamma)}°`]
+                });
+            }
+
+            const area = 0.5 * a * b * Math.sin(toRad(gamma));
+            steps.push({ title: "Fläche & Umfang", lines: [`A = ½ · a · b · sin(γ) = ${fmt(area)}  |  U = ${fmt(a + b + c)}`] });
+
+            renderSolution([
+                { label: "Seiten a / b / c", value: `${fmt(a)} / ${fmt(b)} / ${fmt(c)}` },
+                { label: "Winkel α / β / γ", value: `${fmt(alpha)}° / ${fmt(beta)}° / ${fmt(gamma)}°` },
+                { label: "Fläche A", value: fmt(area) },
+                { label: "Umfang U", value: fmt(a + b + c) }
+            ], steps);
+        }
+
+        // =========================================================
+        // 3. KREIS & KUGEL
+        // =========================================================
+        function solveCircle() {
+            let r = val('c-r'), d = val('c-d'), u = val('c-u'), a = val('c-a');
+            const given = [r, d, u, a].filter(v => v !== null);
+            if (given.length !== 1 || given[0] <= 0) return showError("Bitte genau 1 Wert > 0 eingeben.");
+
+            const steps = [];
+            if (d !== null) { r = d / 2; steps.push({ title: "Radius aus Durchmesser", lines: [`r = d / 2 = ${fmt(r)}`] }); }
+            else if (u !== null) { r = u / (2 * Math.PI); steps.push({ title: "Radius aus Umfang", lines: [`r = U / (2·π) = ${fmt(r)}`] }); }
+            else if (a !== null) { r = Math.sqrt(a / Math.PI); steps.push({ title: "Radius aus Fläche", lines: [`r = √(A / π) = ${fmt(r)}`] }); }
+
+            d = 2 * r;
+            u = 2 * Math.PI * r;
+            a = Math.PI * r * r;
+            const sphereVol = (4 / 3) * Math.PI * Math.pow(r, 3);
+
+            steps.push({
+                title: "Alle Kreis- & Kugelwerte",
+                lines: [`d = ${fmt(d)}  |  U = ${fmt(u)}  |  A = ${fmt(a)}  |  V_Kugel = ${fmt(sphereVol)}`]
+            });
+
+            renderSolution([
+                { label: "Radius r", value: fmt(r) },
+                { label: "Durchmesser d", value: fmt(d) },
+                { label: "Umfang U", value: fmt(u) },
+                { label: "Kreisfläche A", value: fmt(a) },
+                { label: "Kugelvolumen V", value: fmt(sphereVol) }
+            ], steps);
+        }
+
+        // =========================================================
+        // 4. QUADRATISCHE GLEICHUNG
+        // =========================================================
+        function solveQuadratic() {
+            const a = val('q-a'), b = val('q-b'), c = val('q-c');
+            if (a === null || b === null || c === null || a === 0) return showError("Bitte a (≠ 0), b und c ausfüllen.");
+
+            const p = b / a, q = c / a;
+            const disc = (p / 2) * (p / 2) - q;
+            const steps = [{
+                title: "Normalform & Diskriminante D",
+                lines: [`p = ${fmt(p)}, q = ${fmt(q)}`, `D = (p/2)² - q = ${fmt(disc)}`]
+            }];
+
+            if (disc < 0) {
+                steps.push({ title: "Ergebnis", lines: ["D < 0 => Keine reelle Nullstelle!"] });
+                return renderSolution([{ label: "Lösung", value: "Keine reelle Nullstelle" }], steps);
+            }
+            const x1 = -p / 2 + Math.sqrt(disc);
+            const x2 = -p / 2 - Math.sqrt(disc);
+            steps.push({
+                title: "pq-Formel: x₁,₂ = -p/2 ± √D",
+                lines: [`x₁ = ${fmt(x1)}`, `x₂ = ${fmt(x2)}`]
+            });
+            renderSolution([{ label: "Nullstelle x₁", value: fmt(x1) }, { label: "Nullstelle x₂", value: fmt(x2) }], steps);
+        }
+
+        // =========================================================
+        // 5. PROZENTRECHNUNG
+        // =========================================================
+        function solvePercent() {
+            let g = val('pct-g'), p = val('pct-p'), w = val('pct-w');
+            if ([g, p, w].filter(v => v !== null).length !== 2) return showError("Bitte genau 2 Werte eingeben.");
+
+            const steps = [];
+            if (w === null) {
+                w = g * (p / 100);
+                steps.push({ title: "Prozentwert W", lines: [`W = G · (p / 100) = ${fmt(w)}`] });
+            } else if (p === null) {
+                p = (w / g) * 100;
+                steps.push({ title: "Prozentsatz p%", lines: [`p = (W / G) · 100 = ${fmt(p)} %`] });
+            } else if (g === null) {
+                g = (w / p) * 100;
+                steps.push({ title: "Grundwert G", lines: [`G = (W / p) · 100 = ${fmt(g)}`] });
+            }
+            renderSolution([
+                { label: "Grundwert G", value: fmt(g) },
+                { label: "Prozentsatz p", value: `${fmt(p)} %` },
+                { label: "Prozentwert W", value: fmt(w) }
+            ], steps);
+        }
+    </script>
+</body>
+</html>
